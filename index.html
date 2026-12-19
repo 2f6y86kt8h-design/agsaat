@@ -73,9 +73,8 @@
     .app-shell {
       display: flex;
       flex-direction: column;
-      height: 100vh;
-      height: 100dvh;
-      width: 100%;
+      position: fixed;
+      top: 0; right: 0; bottom: 0; left: 0;
       overflow: hidden;
     }
 
@@ -744,6 +743,14 @@
             <span>◀</span>
           </button>
 
+          <button class="settings-item" onclick="openSnapshots()">
+            <span class="left">
+              <span class="settings-ico" style="background: #e0e7ff;">🕘</span>
+              <span>النسخ التلقائية (استرجاع نسخة سابقة)</span>
+            </span>
+            <span>◀</span>
+          </button>
+
           <button class="settings-item" onclick="exportData()">
             <span class="left">
               <span class="settings-ico" style="background: #dcfce7;">📤</span>
@@ -834,6 +841,16 @@
     </div>
   </div>
 
+  <div id="snapModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('snapModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>🕘 النسخ التلقائية</h2>
+        <button class="close-btn" onclick="closeModal('snapModal')">✕</button>
+      </div>
+      <div id="snapContent" style="max-height:60vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
   <div id="confirmModal" class="modal-backdrop" onclick="if(event.target===this) confirmAnswer(false)">
     <div class="modal-sheet" style="text-align:center;">
       <p id="confirmMsg" style="font-size:17px;font-weight:700;margin:6px 0 20px;line-height:1.7;"></p>
@@ -895,91 +912,19 @@
     }
 
 
-    // ===== TELEGRAM CLOUD SYNC (BEGIN) =====
     const TS_KEY = 'aqsaat_v2_ts';
-    let tg = null;
-    let CLOUD = false;
-
-    const CHUNK = 3000;
-    let cloudN = 0;
-    function setCloudNote(ok) {
-      const el = document.getElementById('storageNote');
-      if (!el || !ok) return;
-      el.textContent = '☁️ بياناتك محفوظة بحساب تلجرام، وترجع لك على أي جهاز تفتح منه البوت. آخر مزامنة: ' + new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
-    }
-    let cloudTimer = null;
-
-    function cs(method, ...args) {
-      return new Promise((res, rej) => {
-        try {
-          tg.CloudStorage[method](...args, (err, val) => err ? rej(err) : res(val));
-        } catch (e) { rej(e); }
-      });
-    }
-
-    function splitChunks(str) {
-      const out = [];
-      let i = 0;
-      while (i < str.length) {
-        let end = Math.min(i + CHUNK, str.length);
-        if (end < str.length) {
-          const c = str.charCodeAt(end - 1);
-          if (c >= 0xD800 && c <= 0xDBFF) end--; // don't split an emoji pair
-        }
-        out.push(str.slice(i, end));
-        i = end;
-      }
-      return out.length ? out : [''];
-    }
-
-    async function cloudSave(json, ts) {
-      if (!CLOUD) return;
-      try {
-        const chunks = splitChunks(json);
-        for (let i = 0; i < chunks.length; i++) await cs('setItem', 'aq_c' + i, chunks[i]);
-        await cs('setItem', 'aq_meta', JSON.stringify({ n: chunks.length, ts }));
-        if (cloudN > chunks.length) {
-          const extra = [];
-          for (let k = chunks.length; k < cloudN; k++) extra.push('aq_c' + k);
-          await cs('removeItems', extra);
-        }
-        cloudN = chunks.length;
-        setCloudNote(true);
-      } catch (e) { /* keep local copy; will retry on next save */ }
-    }
-
-    async function cloudLoad() {
-      if (!CLOUD) return null;
-      try {
-        const metaRaw = await cs('getItem', 'aq_meta');
-        if (!metaRaw) return null;
-        const meta = JSON.parse(metaRaw);
-        cloudN = meta.n || 0;
-        const keys = [];
-        for (let i = 0; i < cloudN; i++) keys.push('aq_c' + i);
-        const vals = await cs('getItems', keys);
-        let json = '';
-        for (const k of keys) json += (vals[k] || '');
-        JSON.parse(json); // validate
-        setCloudNote(true);
-        return { json, ts: Number(meta.ts || 0) };
-      } catch (e) { return null; }
-    }
-
-    function cloudSchedule() {
-      if (!CLOUD) return;
-      clearTimeout(cloudTimer);
-      cloudTimer = setTimeout(() => cloudSave(lsGet(STORAGE_KEY) || '[]', Number(lsGet(TS_KEY) || 0)), 600);
-    }
-    // ===== TELEGRAM CLOUD SYNC (END) =====
 
     // ---- Safety net: second copy in IndexedDB + persistent storage request ----
     const BACKUP_KEY = 'aqsaat_v2_lastbackup';
     function idbOpen() {
       return new Promise((res, rej) => {
         try {
-          const r = indexedDB.open('aqsaat_mirror', 1);
-          r.onupgradeneeded = () => r.result.createObjectStore('kv');
+          const r = indexedDB.open('aqsaat_mirror', 2);
+          r.onupgradeneeded = () => {
+            const db = r.result;
+            if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+            if (!db.objectStoreNames.contains('snaps')) db.createObjectStore('snaps', { keyPath: 'ts' });
+          };
           r.onsuccess = () => res(r.result);
           r.onerror = () => rej(r.error);
         } catch (e) { rej(e); }
@@ -1003,12 +948,71 @@
     }
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 
+
+    // ---- Automatic versions: a snapshot after every change (last 40 kept) ----
+    const SNAP_LIMIT = 40;
+    async function idbAllSnaps() {
+      try {
+        const db = await idbOpen();
+        const all = await new Promise((res) => {
+          const q = db.transaction('snaps').objectStore('snaps').getAll();
+          q.onsuccess = () => res(q.result || []);
+          q.onerror = () => res([]);
+        });
+        return all.sort((a, b) => a.ts - b.ts);
+      } catch (e) { return []; }
+    }
+    async function idbSnapshot(json) {
+      try {
+        const all = await idbAllSnaps();
+        if (all.length && all[all.length - 1].data === json) return;
+        const db = await idbOpen();
+        const st = db.transaction('snaps', 'readwrite').objectStore('snaps');
+        st.put({ ts: Date.now(), data: json });
+        const extra = all.length + 1 - SNAP_LIMIT;
+        for (let i = 0; i < extra; i++) st.delete(all[i].ts);
+      } catch (e) {}
+    }
+    async function openSnapshots() {
+      const list = (await idbAllSnaps()).reverse();
+      const box = document.getElementById('snapContent');
+      if (!list.length) {
+        box.innerHTML = '<p style="color:var(--muted);text-align:center;padding:20px 0;">ما في نسخ تلقائية بعد. تنحفظ نسخة جديدة مع كل تعديل.</p>';
+      } else {
+        box.innerHTML = list.map((sn) => {
+          let arr = [];
+          try { arr = JSON.parse(sn.data) || []; } catch (e) {}
+          const pays = arr.reduce((a, i) => a + ((i.payments || []).length), 0);
+          const d = new Date(sn.ts);
+          return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);">
+            <div>
+              <div style="font-weight:800;">${d.toLocaleDateString('ar-IQ')} • ${d.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })}</div>
+              <div style="color:var(--muted);font-size:13px;">${arr.length} قسط • ${pays} دفعة</div>
+            </div>
+            <button class="btn btn-secondary" style="padding:8px 14px;font-size:13px;" onclick="restoreSnapshot(${sn.ts})">استرجاع</button>
+          </div>`;
+        }).join('');
+      }
+      document.getElementById('snapModal').classList.add('open');
+    }
+    async function restoreSnapshot(ts) {
+      askConfirm('استرجاع هذه النسخة؟ البيانات الحالية تبقى محفوظة كنسخة سابقة وتقدر ترجع لها.', async () => {
+        const all = await idbAllSnaps();
+        const sn = all.find((x) => x.ts === ts);
+        if (!sn) return toast('تعذر العثور على النسخة');
+        try {
+          saveData(JSON.parse(sn.data));
+          closeModal('snapModal');
+          toast('تم استرجاع النسخة ✅');
+        } catch (e) { toast('النسخة تالفة'); }
+      });
+    }
+
     function markBackup() { lsSet(BACKUP_KEY, String(Date.now())); renderBackupBanner(); }
 
     function renderBackupBanner() {
       const el = document.getElementById('backupBanner');
       if (!el) return;
-      if (CLOUD) { el.innerHTML = ''; return; }
       const has = getData().length > 0;
       const last = Number(lsGet(BACKUP_KEY) || 0);
       const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
@@ -1026,7 +1030,7 @@
       lsSet(STORAGE_KEY, json);
       lsSet(TS_KEY, String(Date.now()));
       idbPut(json);
-      cloudSchedule();
+      idbSnapshot(json);
       renderAll();
     }
 
@@ -1413,19 +1417,8 @@
 
     renderAll();
 
-    // Startup sync: Telegram cloud first, then the local mirror copy
-    async function startupSync() {
-      let cloud = null;
-      if (CLOUD) cloud = await cloudLoad();
-      const localTs = Number(lsGet(TS_KEY) || 0);
-      if (cloud && cloud.ts > localTs) {
-        lsSet(STORAGE_KEY, cloud.json);
-        lsSet(TS_KEY, String(cloud.ts));
-        idbPut(cloud.json);
-        renderAll();
-        toast('تم تحميل بياناتك من حساب تلجرام ☁️');
-        return;
-      }
+    // Startup: if the main storage was wiped, restore from the mirror copy
+    (async () => {
       if (getData().length === 0) {
         const mirrored = await idbGet();
         try {
@@ -1434,53 +1427,13 @@
             lsSet(STORAGE_KEY, mirrored);
             renderAll();
             toast('تم استرجاع بياناتك تلقائياً ✅');
-            if (CLOUD) cloudSchedule();
           }
         } catch (e) {}
       } else {
         idbPut(lsGet(STORAGE_KEY));
-        if (CLOUD && (!cloud || cloud.ts < localTs)) cloudSchedule();
+        idbSnapshot(lsGet(STORAGE_KEY));
       }
-    }
-
-    // Tell Telegram directly (no SDK needed) that the app is ready
-    function tgPost(eventType, eventData) {
-      try {
-        const data = eventData || {};
-        if (window.TelegramWebviewProxy && window.TelegramWebviewProxy.postEvent) {
-          window.TelegramWebviewProxy.postEvent(eventType, JSON.stringify(data));
-        } else if (window.parent && window.parent !== window) {
-          window.parent.postMessage(JSON.stringify({ eventType, eventData: data }), '*');
-        }
-      } catch (e) {}
-    }
-
-    // Open instantly from local data; add Telegram cloud later if its SDK is reachable
-    function initTelegram() {
-      startupSync();
-      const inTelegram = /tgWebApp/i.test(location.hash + location.search) || !!window.TelegramWebviewProxy;
-      if (!inTelegram) return;
-      tgPost('web_app_ready');
-      tgPost('web_app_expand');
-      const inject = () => {
-        const sc = document.createElement('script');
-        sc.src = 'https://telegram.org/js/telegram-web-app.js';
-        sc.async = true;
-        sc.onload = () => {
-          try {
-            tg = (window.Telegram && window.Telegram.WebApp) || null;
-            CLOUD = !!(tg && tg.initData && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'));
-            if (CLOUD) { tg.ready(); tg.expand(); }
-          } catch (e) { CLOUD = false; }
-          if (CLOUD) startupSync();
-        };
-        document.head.appendChild(sc);
-      };
-      // after the page finished loading, so a blocked SDK can never delay it
-      if (document.readyState === 'complete') inject();
-      else window.addEventListener('load', inject, { once: true });
-    }
-    initTelegram();
+    })();
   </script>
 </body>
 </html>
