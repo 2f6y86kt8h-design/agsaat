@@ -733,7 +733,7 @@
         <section id="page-settings" class="page">
           <div class="form-card" style="margin-bottom: 16px; background: linear-gradient(135deg, #0f766e, #0284c7); color: #fff;">
             <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">🔒 بياناتك محفوظة بأمان</h3>
-            <p style="font-size: 14px; opacity: 0.92;">التطبيق يعمل 100% بدون إنترنت وبياناتك تنحفظ داخل متصفح هاتفك فقط.</p>
+            <p id="storageNote" style="font-size: 14px; opacity: 0.92;">التطبيق يعمل 100% بدون إنترنت وبياناتك تنحفظ داخل متصفح هاتفك فقط.</p>
           </div>
 
           <button class="settings-item" onclick="toggleTheme()">
@@ -902,6 +902,11 @@
 
     const CHUNK = 3000;
     let cloudN = 0;
+    function setCloudNote(ok) {
+      const el = document.getElementById('storageNote');
+      if (!el || !ok) return;
+      el.textContent = '☁️ بياناتك محفوظة بحساب تلجرام، وترجع لك على أي جهاز تفتح منه البوت. آخر مزامنة: ' + new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+    }
     let cloudTimer = null;
 
     function cs(method, ...args) {
@@ -939,6 +944,7 @@
           await cs('removeItems', extra);
         }
         cloudN = chunks.length;
+        setCloudNote(true);
       } catch (e) { /* keep local copy; will retry on next save */ }
     }
 
@@ -955,6 +961,7 @@
         let json = '';
         for (const k of keys) json += (vals[k] || '');
         JSON.parse(json); // validate
+        setCloudNote(true);
         return { json, ts: Number(meta.ts || 0) };
       } catch (e) { return null; }
     }
@@ -1436,30 +1443,42 @@
       }
     }
 
-    // Load Telegram's SDK without ever blocking the app
+    // Tell Telegram directly (no SDK needed) that the app is ready
+    function tgPost(eventType, eventData) {
+      try {
+        const data = eventData || {};
+        if (window.TelegramWebviewProxy && window.TelegramWebviewProxy.postEvent) {
+          window.TelegramWebviewProxy.postEvent(eventType, JSON.stringify(data));
+        } else if (window.parent && window.parent !== window) {
+          window.parent.postMessage(JSON.stringify({ eventType, eventData: data }), '*');
+        }
+      } catch (e) {}
+    }
+
+    // Open instantly from local data; add Telegram cloud later if its SDK is reachable
     function initTelegram() {
-      let started = false;
-      const start = () => { if (!started) { started = true; startupSync(); } };
-      const setup = () => {
-        try {
-          tg = (window.Telegram && window.Telegram.WebApp) || null;
-          CLOUD = !!(tg && tg.initData && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'));
-          if (CLOUD) { tg.ready(); tg.expand(); }
-        } catch (e) { CLOUD = false; }
-      };
+      startupSync();
       const inTelegram = /tgWebApp/i.test(location.hash + location.search) || !!window.TelegramWebviewProxy;
-      if (!inTelegram) { start(); return; }
-      const sc = document.createElement('script');
-      sc.src = 'https://telegram.org/js/telegram-web-app.js';
-      sc.async = true;
-      sc.onload = () => {
-        const late = started;
-        setup();
-        if (late) { if (CLOUD) startupSync(); } else start();
+      if (!inTelegram) return;
+      tgPost('web_app_ready');
+      tgPost('web_app_expand');
+      const inject = () => {
+        const sc = document.createElement('script');
+        sc.src = 'https://telegram.org/js/telegram-web-app.js';
+        sc.async = true;
+        sc.onload = () => {
+          try {
+            tg = (window.Telegram && window.Telegram.WebApp) || null;
+            CLOUD = !!(tg && tg.initData && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'));
+            if (CLOUD) { tg.ready(); tg.expand(); }
+          } catch (e) { CLOUD = false; }
+          if (CLOUD) startupSync();
+        };
+        document.head.appendChild(sc);
       };
-      sc.onerror = start;
-      document.head.appendChild(sc);
-      setTimeout(start, 4000);
+      // after the page finished loading, so a blocked SDK can never delay it
+      if (document.readyState === 'complete') inject();
+      else window.addEventListener('load', inject, { once: true });
     }
     initTelegram();
   </script>
