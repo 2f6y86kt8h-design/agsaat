@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="دفتري" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>دفتري للأقساط</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-light: #14b8a6;
+      --primary-bg: #ccfbf1;
+      --accent: #2563eb;
+      --accent-bg: #dbeafe;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --nav-bg: rgba(255, 255, 255, 0.98);
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #14b8a6;
+      --primary-light: #2dd4bf;
+      --primary-bg: #134e4a;
+      --accent: #60a5fa;
+      --accent-bg: #1e3a8a;
+      --warning: #fbbf24;
+      --warning-bg: #451a03;
+      --danger: #f87171;
+      --danger-bg: #450a0a;
+      --success: #4ade80;
+      --success-bg: #052e16;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      --nav-bg: rgba(30, 41, 59, 0.98);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.5;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    /* App Shell Layout: Header fixed, Main scrolls, Bottom Nav always visible */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .app-header {
+      flex: 0 0 auto;
+      z-index: 40;
+      background: linear-gradient(135deg, #0f766e 0%, #0284c7 100%);
+      color: #fff;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 14px;
+      box-shadow: 0 4px 16px rgba(15, 118, 110, 0.28);
+    }
+
+    .header-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border: none;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Scrollable Middle Area */
+    .scroll-area {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 18px 16px 26px;
+    }
+
+    .page {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 20px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Hero Summary Card */
+    .hero-card {
+      background: linear-gradient(135deg, #0d9488 0%, #2563eb 100%);
+      color: #fff;
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.28);
+      margin-bottom: 16px;
+    }
+
+    .hero-label {
+      font-size: 15px;
+      opacity: 0.92;
+      font-weight: 600;
+    }
+
+    .hero-amount {
+      font-size: 32px;
+      font-weight: 900;
+      margin: 6px 0;
+      letter-spacing: -0.5px;
+    }
+
+    .hero-usd {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fde68a;
+      margin-bottom: 8px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      border-right: 5px solid var(--primary);
+    }
+
+    .stat-box.blue { border-right-color: #2563eb; }
+    .stat-box.amber { border-right-color: #f59e0b; }
+    .stat-box.green { border-right-color: #16a34a; }
+    .stat-box.red { border-right-color: #dc2626; }
+
+    .stat-box .label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .stat-box .value {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    /* Filter Chips */
+    .filters {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+
+    .filters::-webkit-scrollbar { display: none; }
+
+    .chip {
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .chip.active {
+      background: #0f766e;
+      border-color: #0f766e;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3);
+    }
+
+    /* Installment Cards */
+    .inst-card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      border-right: 6px solid #2563eb;
+    }
+
+    .inst-card.completed { border-right-color: #16a34a; }
+    .inst-card.due-today { border-right-color: #dc2626; }
+    .inst-card.due-soon { border-right-color: #f59e0b; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .card-person {
+      font-size: 15px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .badge-red { background: var(--danger-bg); color: var(--danger); }
+    .badge-amber { background: var(--warning-bg); color: var(--warning); }
+    .badge-green { background: var(--success-bg); color: var(--success); }
+    .badge-blue { background: var(--accent-bg); color: var(--accent); }
+
+    .progress-wrap {
+      margin: 12px 0;
+    }
+
+    .progress-text {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0d9488, #2563eb);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .inst-card.completed .progress-fill {
+      background: linear-gradient(90deg, #16a34a, #4ade80);
+    }
+
+    .money-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: var(--bg);
+      padding: 12px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+
+    .money-row div span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .money-row div strong {
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .note-box {
+      background: var(--primary-bg);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s, opacity 0.2s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, #0f766e, #0284c7); color: #fff; flex: 1; }
+    .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-full { width: 100%; padding: 15px; font-size: 17px; }
+
+    /* Forms */
+    .form-card {
+      background: var(--card);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 7px;
+      color: var(--text);
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: #0f766e;
+      background: var(--card);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--card);
+      border: 2px dashed var(--border);
+      border-radius: 22px;
+      padding: 36px 20px;
+      text-align: center;
+    }
+
+    .empty-icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    .empty-state h3 {
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 15px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* Bottom Navigation - Flex item so it is ALWAYS visible */
+    .bottom-nav {
+      flex: 0 0 auto;
+      z-index: 50;
+      background: var(--nav-bg);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .nav-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 8px 4px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 800;
+      transition: 0.2s;
+    }
+
+    .nav-btn .ico {
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      background: var(--primary-bg);
+      color: var(--primary);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--card);
+      width: 100%;
+      max-width: 520px;
+      border-radius: 26px 26px 0 0;
+      padding: 22px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+      max-height: 88dvh;
+      overflow-y: auto;
+      animation: slideUp 0.22s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h2 {
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .close-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      padding: 14px;
+      border-radius: 16px;
+      margin-bottom: 10px;
+      border-right: 4px solid #16a34a;
+    }
+
+    .settings-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      padding: 16px 18px;
+      border-radius: 18px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      width: 100%;
+      text-align: right;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .settings-item .left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .settings-ico {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+  </style>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon">💰</div>
+          <div>
+            <h1 id="headerTitle">دفتري للأقساط</h1>
+            <p id="headerSubtitle">تابع ديونك ودفعاتك بكل سهولة</p>
+          </div>
+        </div>
+        <button class="icon-btn" onclick="toggleTheme()" title="تبديل المظهر">🌙</button>
+      </div>
+    </header>
+
+    <!-- Scrollable Content -->
+    <div class="scroll-area" id="scrollArea">
+      <main class="container">
+
+        <!-- PAGE 1: HOME -->
+        <section id="page-home" class="page active">
+          <div id="backupBanner"></div>
+          <div id="homeHero"></div>
+          <div class="stats-grid" id="homeStats"></div>
+
+          <div class="section-title">
+            <span>⏰ أقرب الأقساط المستحقة</span>
+            <button class="btn btn-secondary" style="padding: 8px 14px; font-size: 13px;" onclick="switchPage('list')">عرض الكل</button>
+          </div>
+          <div id="upcomingList"></div>
+        </section>
+
+        <!-- PAGE 2: ALL INSTALLMENTS -->
+        <section id="page-list" class="page">
+          <div class="filters">
+            <button class="chip active" data-filter="all" onclick="setFilter('all')">الكل</button>
+            <button class="chip" data-filter="active" onclick="setFilter('active')">مستمرة</button>
+            <button class="chip" data-filter="soon" onclick="setFilter('soon')">قريبة الاستحقاق</button>
+            <button class="chip" data-filter="completed" onclick="setFilter('completed')">مكتملة ✅</button>
+          </div>
+          <div id="installmentsList"></div>
+        </section>
+
+        <!-- PAGE 3: ADD / EDIT -->
+        <section id="page-add" class="page">
+          <div class="form-card">
+            <h2 id="formPageTitle" style="font-size: 20px; font-weight: 900; margin-bottom: 18px;">➕ إضافة قسط جديد</h2>
+            <form id="instForm" onsubmit="saveInstallment(event)">
+              <input type="hidden" id="editId" />
+
+              <div class="form-group">
+                <label class="form-label">اسم الشخص أو الجهة *</label>
+                <input id="person" class="form-input" required placeholder="مثال: أبو علي / معرض النور" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">المادة أو الغرض *</label>
+                <input id="item" class="form-input" required placeholder="مثال: موبايل آيفون / ثلاجة" />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">المبلغ الكلي *</label>
+                  <input id="totalAmount" type="number" step="any" min="0.01" class="form-input" required placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">العملة</label>
+                  <select id="currency" class="form-select">
+                    <option value="IQD">دينار عراقي (د.ع)</option>
+                    <option value="USD">دولار ($)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">القسط الشهري *</label>
+                  <input id="monthlyAmount" type="number" step="any" min="0.01" class="form-input" required placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">يوم الدفع بالشهر *</label>
+                  <input id="dueDay" type="number" min="1" max="31" class="form-input" required placeholder="مثلاً: 5" />
+                </div>
+              </div>
+
+              <div class="form-group" id="initialPaidGroup">
+                <label class="form-label">مقدمة / مدفوع سابقاً (اختياري)</label>
+                <input id="initialPaid" type="number" step="any" min="0" value="0" class="form-input" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">ملاحظات (اختياري)</label>
+                <textarea id="notes" rows="2" class="form-textarea" placeholder="رقم هاتف الشخص أو أي تفاصيل..."></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-full">💾 حفظ القسط</button>
+              <button type="button" id="cancelEditBtn" class="btn btn-secondary btn-full" style="margin-top: 10px; display: none;" onclick="resetForm(); switchPage('list')">إلغاء التعديل</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- PAGE 4: SETTINGS & BACKUP -->
+        <section id="page-settings" class="page">
+          <div class="form-card" style="margin-bottom: 16px; background: linear-gradient(135deg, #0f766e, #0284c7); color: #fff;">
+            <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">🔒 بياناتك محفوظة بأمان</h3>
+            <p style="font-size: 14px; opacity: 0.92;">التطبيق يعمل 100% بدون إنترنت وبياناتك تنحفظ داخل متصفح هاتفك فقط.</p>
+          </div>
+
+          <button class="settings-item" onclick="toggleTheme()">
+            <span class="left">
+              <span class="settings-ico" style="background: #dbeafe;">🌙</span>
+              <span>تبديل الوضع الليلي / النهاري</span>
+            </span>
+            <span>◀</span>
+          </button>
+
+          <button class="settings-item" onclick="exportData()">
+            <span class="left">
+              <span class="settings-ico" style="background: #dcfce7;">📤</span>
+              <span>تحميل نسخة احتياطية (JSON)</span>
+            </span>
+            <span>◀</span>
+          </button>
+
+          <label class="settings-item">
+            <span class="left">
+              <span class="settings-ico" style="background: #fef3c7;">📥</span>
+              <span>استعادة نسخة احتياطية</span>
+            </span>
+            <span>◀</span>
+            <input type="file" accept=".json" onchange="importData(event)" style="display: none;" />
+          </label>
+
+          <button class="settings-item" onclick="clearAllData()" style="color: var(--danger);">
+            <span class="left">
+              <span class="settings-ico" style="background: #fee2e2;">🗑️</span>
+              <span>مسح جميع البيانات</span>
+            </span>
+            <span>◀</span>
+          </button>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <div class="nav-inner">
+        <button class="nav-btn active" data-page="home" onclick="switchPage('home')">
+          <span class="ico">🏠</span>
+          <span>الرئيسية</span>
+        </button>
+        <button class="nav-btn" data-page="list" onclick="switchPage('list')">
+          <span class="ico">📋</span>
+          <span>الأقساط</span>
+        </button>
+        <button class="nav-btn" data-page="add" onclick="openAddPage()">
+          <span class="ico">➕</span>
+          <span>إضافة</span>
+        </button>
+        <button class="nav-btn" data-page="settings" onclick="switchPage('settings')">
+          <span class="ico">⚙️</span>
+          <span>المزيد</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Payment Modal -->
+  <div id="payModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('payModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>💵 تسجيل دفعة جديدة</h2>
+        <button class="close-btn" onclick="closeModal('payModal')">✕</button>
+      </div>
+      <p id="paySubtitle" style="font-size: 15px; color: var(--muted); font-weight: 700; margin-bottom: 16px;"></p>
+      <form onsubmit="submitPayment(event)">
+        <input type="hidden" id="payInstId" />
+        <div class="form-group">
+          <label class="form-label">مبلغ الدفعة *</label>
+          <input id="payAmount" type="number" step="any" min="0.01" class="form-input" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">تاريخ الدفع *</label>
+          <input id="payDate" type="date" class="form-input" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">ملاحظة / رقم وصل (اختياري)</label>
+          <input id="payNote" class="form-input" placeholder="مثال: زين كاش / نقداً" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">✅ تأكيد الدفع</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div id="historyModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('historyModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>📜 سجل الدفعات</h2>
+        <button class="close-btn" onclick="closeModal('historyModal')">✕</button>
+      </div>
+      <div id="historyContent"></div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop" onclick="if(event.target===this) confirmAnswer(false)">
+    <div class="modal-sheet" style="text-align:center;">
+      <p id="confirmMsg" style="font-size:17px;font-weight:700;margin:6px 0 20px;line-height:1.7;"></p>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-danger" style="flex:1;" onclick="confirmAnswer(true)">نعم، متأكد</button>
+        <button class="btn" style="flex:1;border:2px solid var(--border);background:var(--card);color:var(--text);" onclick="confirmAnswer(false)">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'aqsaat_v2_data';
+    const THEME_KEY = 'aqsaat_v2_theme';
+    let currentFilter = 'all';
+
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+    const savedTheme = lsGet(THEME_KEY);
+    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.body.classList.add('dark');
+    }
+
+    // Toast + in-page confirm (alert/confirm don't work in a hosted page)
+    function toast(msg) {
+      let t = document.getElementById('appToast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'appToast';
+        t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:#0f172a;color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:700;z-index:300;max-width:90%;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3);transition:opacity .25s;opacity:0;pointer-events:none;';
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(t._h);
+      t._h = setTimeout(() => { t.style.opacity = '0'; }, 2600);
+    }
+
+    let _confirmCb = null;
+    function askConfirm(msg, cb) {
+      document.getElementById('confirmMsg').textContent = msg;
+      _confirmCb = cb;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+    function confirmAnswer(yes) {
+      document.getElementById('confirmModal').classList.remove('open');
+      const cb = _confirmCb; _confirmCb = null;
+      if (yes && cb) cb();
+    }
+
+    function toggleTheme() {
+      const isDark = document.body.classList.toggle('dark');
+      lsSet(THEME_KEY, isDark ? 'dark' : 'light');
+    }
+
+    function getData() {
+      try { return JSON.parse(lsGet(STORAGE_KEY)) || []; }
+      catch { return []; }
+    }
+
+
+    // ===== TELEGRAM CLOUD SYNC (BEGIN) =====
+    const TS_KEY = 'aqsaat_v2_ts';
+    const tg = (window.Telegram && window.Telegram.WebApp) || null;
+    const CLOUD = !!(tg && tg.initData && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'));
+    if (CLOUD) { try { tg.ready(); tg.expand(); } catch (e) {} }
+
+    const CHUNK = 3000;
+    let cloudN = 0;
+    let cloudTimer = null;
+
+    function cs(method, ...args) {
+      return new Promise((res, rej) => {
+        try {
+          tg.CloudStorage[method](...args, (err, val) => err ? rej(err) : res(val));
+        } catch (e) { rej(e); }
+      });
+    }
+
+    function splitChunks(str) {
+      const out = [];
+      let i = 0;
+      while (i < str.length) {
+        let end = Math.min(i + CHUNK, str.length);
+        if (end < str.length) {
+          const c = str.charCodeAt(end - 1);
+          if (c >= 0xD800 && c <= 0xDBFF) end--; // don't split an emoji pair
+        }
+        out.push(str.slice(i, end));
+        i = end;
+      }
+      return out.length ? out : [''];
+    }
+
+    async function cloudSave(json, ts) {
+      if (!CLOUD) return;
+      try {
+        const chunks = splitChunks(json);
+        for (let i = 0; i < chunks.length; i++) await cs('setItem', 'aq_c' + i, chunks[i]);
+        await cs('setItem', 'aq_meta', JSON.stringify({ n: chunks.length, ts }));
+        if (cloudN > chunks.length) {
+          const extra = [];
+          for (let k = chunks.length; k < cloudN; k++) extra.push('aq_c' + k);
+          await cs('removeItems', extra);
+        }
+        cloudN = chunks.length;
+      } catch (e) { /* keep local copy; will retry on next save */ }
+    }
+
+    async function cloudLoad() {
+      if (!CLOUD) return null;
+      try {
+        const metaRaw = await cs('getItem', 'aq_meta');
+        if (!metaRaw) return null;
+        const meta = JSON.parse(metaRaw);
+        cloudN = meta.n || 0;
+        const keys = [];
+        for (let i = 0; i < cloudN; i++) keys.push('aq_c' + i);
+        const vals = await cs('getItems', keys);
+        let json = '';
+        for (const k of keys) json += (vals[k] || '');
+        JSON.parse(json); // validate
+        return { json, ts: Number(meta.ts || 0) };
+      } catch (e) { return null; }
+    }
+
+    function cloudSchedule() {
+      if (!CLOUD) return;
+      clearTimeout(cloudTimer);
+      cloudTimer = setTimeout(() => cloudSave(lsGet(STORAGE_KEY) || '[]', Number(lsGet(TS_KEY) || 0)), 600);
+    }
+    // ===== TELEGRAM CLOUD SYNC (END) =====
+
+    // ---- Safety net: second copy in IndexedDB + persistent storage request ----
+    const BACKUP_KEY = 'aqsaat_v2_lastbackup';
+    function idbOpen() {
+      return new Promise((res, rej) => {
+        try {
+          const r = indexedDB.open('aqsaat_mirror', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('kv');
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
+        } catch (e) { rej(e); }
+      });
+    }
+    async function idbPut(val) {
+      try {
+        const db = await idbOpen();
+        db.transaction('kv', 'readwrite').objectStore('kv').put(val, 'data');
+      } catch (e) {}
+    }
+    async function idbGet() {
+      try {
+        const db = await idbOpen();
+        return await new Promise((res) => {
+          const q = db.transaction('kv').objectStore('kv').get('data');
+          q.onsuccess = () => res(q.result || null);
+          q.onerror = () => res(null);
+        });
+      } catch (e) { return null; }
+    }
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+
+    function markBackup() { lsSet(BACKUP_KEY, String(Date.now())); renderBackupBanner(); }
+
+    function renderBackupBanner() {
+      const el = document.getElementById('backupBanner');
+      if (!el) return;
+      if (CLOUD) { el.innerHTML = ''; return; }
+      const has = getData().length > 0;
+      const last = Number(lsGet(BACKUP_KEY) || 0);
+      const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+      if (!has || (days !== null && days < 7)) { el.innerHTML = ''; return; }
+      const msg = days === null ? 'ما عملت نسخة احتياطية لبياناتك بعد' : `آخر نسخة احتياطية كانت قبل ${days} يوم`;
+      el.innerHTML = `
+        <div style="background:var(--warning-bg);color:var(--warning);border-radius:18px;padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="font-size:14px;font-weight:700;line-height:1.5;">🛡️ ${msg}</div>
+          <button class="btn btn-primary" style="flex:0 0 auto;padding:9px 14px;font-size:13px;" onclick="exportData()">احفظ نسخة</button>
+        </div>`;
+    }
+
+    function saveData(data) {
+      const json = JSON.stringify(data);
+      lsSet(STORAGE_KEY, json);
+      lsSet(TS_KEY, String(Date.now()));
+      idbPut(json);
+      cloudSchedule();
+      renderAll();
+    }
+
+    function formatMoney(amount, currency) {
+      const num = Number(amount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+      return currency === 'USD' ? `$${num}` : `${num} د.ع`;
+    }
+
+    function getPaid(inst) {
+      return (inst.payments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
+    }
+
+    function getDaysUntil(dueDay) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const y = today.getFullYear(), m = today.getMonth();
+      const maxThis = new Date(y, m + 1, 0).getDate();
+      let next = new Date(y, m, Math.min(dueDay, maxThis));
+      if (next < today) {
+        const maxNext = new Date(y, m + 2, 0).getDate();
+        next = new Date(y, m + 1, Math.min(dueDay, maxNext));
+      }
+      return Math.round((next - today) / 86400000);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function switchPage(page) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + page).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+
+      const titles = {
+        home: ['دفتري للأقساط', 'ملخص ديونك وأقرب الدفعات'],
+        list: ['قائمة الأقساط', 'كل المواد والجهات المسجلة'],
+        add: ['إضافة / تعديل', 'سجل قسطاً جديداً بسهولة'],
+        settings: ['الإعدادات', 'النسخ الاحتياطي والمظهر']
+      };
+      document.getElementById('headerTitle').textContent = titles[page][0];
+      document.getElementById('headerSubtitle').textContent = titles[page][1];
+      document.getElementById('scrollArea').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openAddPage() {
+      resetForm();
+      switchPage('add');
+    }
+
+    function resetForm() {
+      document.getElementById('instForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('formPageTitle').textContent = '➕ إضافة قسط جديد';
+      document.getElementById('initialPaidGroup').style.display = 'block';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.filter === f));
+      renderList();
+    }
+
+    function enrich(data) {
+      return data.map(i => {
+        const paid = getPaid(i);
+        const remaining = Math.max(0, i.totalAmount - paid);
+        const daysLeft = getDaysUntil(i.dueDay);
+        const isCompleted = remaining <= 0;
+        const pct = i.totalAmount > 0 ? Math.min(100, Math.round((paid / i.totalAmount) * 100)) : 0;
+        return { ...i, paid, remaining, daysLeft, isCompleted, pct };
+      });
+    }
+
+    function renderCard(inst) {
+      let cardClass = 'inst-card';
+      let badge = `<span class="badge badge-blue">يوم ${inst.dueDay} من الشهر</span>`;
+      if (inst.isCompleted) {
+        cardClass += ' completed';
+        badge = `<span class="badge badge-green">مكتمل ✅</span>`;
+      } else if (inst.daysLeft === 0) {
+        cardClass += ' due-today';
+        badge = `<span class="badge badge-red">يستحق اليوم!</span>`;
+      } else if (inst.daysLeft <= 5) {
+        cardClass += ' due-soon';
+        badge = `<span class="badge badge-amber">بعد ${inst.daysLeft} ${inst.daysLeft === 1 ? 'يوم' : 'أيام'}</span>`;
+      }
+
+      return `
+        <article class="${cardClass}">
+          <div class="card-top">
+            <div>
+              <div class="card-title">${escapeHtml(inst.item)}</div>
+              <div class="card-person">👤 ${escapeHtml(inst.person)}</div>
+            </div>
+            ${badge}
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-text">
+              <span>المدفوع: ${formatMoney(inst.paid, inst.currency)}</span>
+              <span>${inst.pct}%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:${inst.pct}%"></div>
+            </div>
+          </div>
+
+          <div class="money-row">
+            <div>
+              <span>المتبقي عليك</span>
+              <strong>${formatMoney(inst.remaining, inst.currency)}</strong>
+            </div>
+            <div>
+              <span>القسط الشهري</span>
+              <strong>${formatMoney(inst.monthlyAmount, inst.currency)}</strong>
+            </div>
+          </div>
+
+          ${inst.notes ? `<div class="note-box">📝 ${escapeHtml(inst.notes)}</div>` : ''}
+
+          <div class="card-actions">
+            ${!inst.isCompleted ? `<button class="btn btn-primary" onclick="openPayModal('${inst.id}')">💵 تسديد دفعة</button>` : ''}
+            <button class="btn btn-secondary" onclick="openHistory('${inst.id}')">السجل (${(inst.payments || []).length})</button>
+            <button class="btn btn-secondary" onclick="editInst('${inst.id}')" title="تعديل">✏️</button>
+            <button class="btn btn-danger" onclick="deleteInst('${inst.id}')" title="حذف">🗑️</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAll() {
+      renderBackupBanner();
+      const items = enrich(getData());
+
+      let remIQD = 0, remUSD = 0, monIQD = 0, monUSD = 0, activeCount = 0, soonCount = 0, doneCount = 0;
+      items.forEach(i => {
+        if (i.isCompleted) { doneCount++; return; }
+        activeCount++;
+        if (i.daysLeft <= 5) soonCount++;
+        if (i.currency === 'USD') { remUSD += i.remaining; monUSD += Number(i.monthlyAmount); }
+        else { remIQD += i.remaining; monIQD += Number(i.monthlyAmount); }
+      });
+
+      document.getElementById('homeHero').innerHTML = `
+        <div class="hero-card">
+          <div class="hero-label">إجمالي المتبقي عليك</div>
+          <div class="hero-amount">${formatMoney(remIQD, 'IQD')}</div>
+          ${remUSD > 0 ? `<div class="hero-usd">${formatMoney(remUSD, 'USD')}</div>` : ''}
+          <div style="font-size: 14px; opacity: 0.9; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.25);">
+            الالتزام الشهري: <strong>${formatMoney(monIQD, 'IQD')}${monUSD > 0 ? ' + ' + formatMoney(monUSD, 'USD') : ''}</strong>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('homeStats').innerHTML = `
+        <div class="stat-box blue">
+          <div class="label">أقساط مستمرة</div>
+          <div class="value">${activeCount} مواد</div>
+        </div>
+        <div class="stat-box ${soonCount > 0 ? 'red' : 'amber'}">
+          <div class="label">قريبة الاستحقاق</div>
+          <div class="value">${soonCount} مواد</div>
+        </div>
+        <div class="stat-box green">
+          <div class="label">مكتملة بالكامل</div>
+          <div class="value">${doneCount} مواد</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">إجمالي المسجل</div>
+          <div class="value">${items.length} مواد</div>
+        </div>
+      `;
+
+      const upcoming = items.filter(i => !i.isCompleted).sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 3);
+      const upcomingEl = document.getElementById('upcomingList');
+      if (upcoming.length === 0) {
+        upcomingEl.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🎉</div>
+            <h3>لا توجد أقساط مستمرة حالياً</h3>
+            <p>اضغط على الزر أدناه لإضافة أول قسط ومتابعته.</p>
+            <button class="btn btn-primary" onclick="openAddPage()">➕ إضافة أول قسط</button>
+          </div>
+        `;
+      } else {
+        upcomingEl.innerHTML = upcoming.map(renderCard).join('');
+      }
+
+      renderList();
+    }
+
+    function renderList() {
+      let items = enrich(getData());
+      if (currentFilter === 'active') items = items.filter(i => !i.isCompleted);
+      else if (currentFilter === 'soon') items = items.filter(i => !i.isCompleted && i.daysLeft <= 5);
+      else if (currentFilter === 'completed') items = items.filter(i => i.isCompleted);
+
+      items.sort((a, b) => (a.isCompleted !== b.isCompleted) ? (a.isCompleted ? 1 : -1) : (a.daysLeft - b.daysLeft));
+
+      const el = document.getElementById('installmentsList');
+      if (items.length === 0) {
+        el.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <h3>لا توجد أقساط في هذا القسم</h3>
+            <p>يمكنك إضافة قسط جديد من تبويب "إضافة" في الأسفل.</p>
+          </div>
+        `;
+      } else {
+        el.innerHTML = items.map(renderCard).join('');
+      }
+    }
+
+    function saveInstallment(e) {
+      e.preventDefault();
+      const data = getData();
+      const editId = document.getElementById('editId').value;
+      const obj = {
+        person: document.getElementById('person').value.trim(),
+        item: document.getElementById('item').value.trim(),
+        totalAmount: Number(document.getElementById('totalAmount').value),
+        currency: document.getElementById('currency').value,
+        monthlyAmount: Number(document.getElementById('monthlyAmount').value),
+        dueDay: Number(document.getElementById('dueDay').value),
+        notes: document.getElementById('notes').value.trim()
+      };
+
+      if (editId) {
+        const idx = data.findIndex(i => i.id === editId);
+        if (idx !== -1) data[idx] = { ...data[idx], ...obj };
+      } else {
+        const init = Number(document.getElementById('initialPaid').value || 0);
+        const payments = init > 0 ? [{ id: 'p_' + Date.now(), amount: init, date: new Date().toISOString().split('T')[0], note: 'دفعة مقدمة' }] : [];
+        data.unshift({ id: 'i_' + Date.now(), ...obj, payments });
+      }
+      saveData(data);
+      resetForm();
+      switchPage('list');
+    }
+
+    function editInst(id) {
+      const i = getData().find(x => x.id === id);
+      if (!i) return;
+      document.getElementById('editId').value = i.id;
+      document.getElementById('person').value = i.person;
+      document.getElementById('item').value = i.item;
+      document.getElementById('totalAmount').value = i.totalAmount;
+      document.getElementById('currency').value = i.currency;
+      document.getElementById('monthlyAmount').value = i.monthlyAmount;
+      document.getElementById('dueDay').value = i.dueDay;
+      document.getElementById('notes').value = i.notes || '';
+      document.getElementById('formPageTitle').textContent = '✏️ تعديل بيانات القسط';
+      document.getElementById('initialPaidGroup').style.display = 'none';
+      document.getElementById('cancelEditBtn').style.display = 'block';
+      switchPage('add');
+    }
+
+    function deleteInst(id) {
+      askConfirm('متأكد تريد حذف هذا القسط وكل سجل دفعاته؟', () => {
+        saveData(getData().filter(i => i.id !== id));
+      });
+    }
+
+    function openPayModal(id) {
+      const i = getData().find(x => x.id === id);
+      if (!i) return;
+      const rem = Math.max(0, i.totalAmount - getPaid(i));
+      document.getElementById('payInstId').value = id;
+      document.getElementById('paySubtitle').textContent = `${i.item} • المتبقي: ${formatMoney(rem, i.currency)}`;
+      document.getElementById('payAmount').value = Math.min(i.monthlyAmount, rem);
+      document.getElementById('payDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('payNote').value = '';
+      document.getElementById('payModal').classList.add('open');
+    }
+
+    function submitPayment(e) {
+      e.preventDefault();
+      const id = document.getElementById('payInstId').value;
+      const data = getData();
+      const idx = data.findIndex(x => x.id === id);
+      if (idx !== -1) {
+        if (!data[idx].payments) data[idx].payments = [];
+        data[idx].payments.unshift({
+          id: 'p_' + Date.now(),
+          amount: Number(document.getElementById('payAmount').value),
+          date: document.getElementById('payDate').value,
+          note: document.getElementById('payNote').value.trim()
+        });
+        saveData(data);
+      }
+      closeModal('payModal');
+    }
+
+    function openHistory(id) {
+      const i = getData().find(x => x.id === id);
+      if (!i) return;
+      const list = i.payments || [];
+      document.getElementById('historyContent').innerHTML = list.length === 0
+        ? '<p style="text-align:center;color:var(--muted);padding:24px;font-weight:700;">لا توجد دفعات مسجلة بعد.</p>'
+        : list.map(p => `
+          <div class="history-item">
+            <div>
+              <strong style="font-size:18px;color:var(--success);display:block;">${formatMoney(p.amount, i.currency)}</strong>
+              <span style="font-size:13px;color:var(--muted);font-weight:600;">${p.date}${p.note ? ' • ' + escapeHtml(p.note) : ''}</span>
+            </div>
+            <button class="btn btn-danger" style="padding:8px 12px;font-size:13px;" onclick="deletePayment('${i.id}','${p.id}')">حذف</button>
+          </div>
+        `).join('');
+      document.getElementById('historyModal').classList.add('open');
+    }
+
+    function deletePayment(instId, payId) {
+      askConfirm('حذف هذه الدفعة؟', () => {
+        const data = getData();
+        const idx = data.findIndex(x => x.id === instId);
+        if (idx !== -1) {
+          data[idx].payments = (data[idx].payments || []).filter(p => p.id !== payId);
+          saveData(data);
+          openHistory(instId);
+        }
+      });
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    async function exportData() {
+      const filename = `aqsaat-backup-${new Date().toISOString().split('T')[0]}.json`;
+      const json = JSON.stringify(getData(), null, 2);
+      try {
+        const file = new File([json], filename, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'نسخة دفتري للأقساط' });
+          markBackup();
+          toast('تم حفظ النسخة الاحتياطية');
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+      try {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        markBackup();
+        toast('تم حفظ النسخة الاحتياطية');
+        return;
+      } catch (e) {}
+      try {
+        await navigator.clipboard.writeText(json);
+        markBackup();
+        toast('تم نسخ بياناتك — الصقها في ملاحظات آيفون للاحتفاظ بها');
+      } catch (e) {
+        toast('تعذر حفظ النسخة الاحتياطية');
+      }
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed)) { saveData(parsed); toast('تمت استعادة البيانات بنجاح!'); }
+          else toast('الملف غير صالح.');
+        } catch { toast('حدث خطأ أثناء قراءة الملف.'); }
+      };
+      r.readAsText(file);
+    }
+
+    function clearAllData() {
+      askConfirm('تحذير: سيتم مسح جميع الأقساط والدفعات نهائياً! متأكد؟', () => saveData([]));
+    }
+
+    renderAll();
+
+    // Startup sync: Telegram cloud first, then the local mirror copy
+    (async () => {
+      let cloud = null;
+      if (CLOUD) cloud = await cloudLoad();
+      const localTs = Number(lsGet(TS_KEY) || 0);
+      if (cloud && cloud.ts > localTs) {
+        lsSet(STORAGE_KEY, cloud.json);
+        lsSet(TS_KEY, String(cloud.ts));
+        idbPut(cloud.json);
+        renderAll();
+        toast('تم تحميل بياناتك من حساب تلجرام ☁️');
+        return;
+      }
+      if (getData().length === 0) {
+        const mirrored = await idbGet();
+        try {
+          const arr = JSON.parse(mirrored);
+          if (Array.isArray(arr) && arr.length) {
+            lsSet(STORAGE_KEY, mirrored);
+            renderAll();
+            toast('تم استرجاع بياناتك تلقائياً ✅');
+            if (CLOUD) cloudSchedule();
+          }
+        } catch (e) {}
+      } else {
+        idbPut(lsGet(STORAGE_KEY));
+        if (CLOUD && (!cloud || cloud.ts < localTs)) cloudSchedule();
+      }
+    })();
+  </script>
+</body>
+</html>
